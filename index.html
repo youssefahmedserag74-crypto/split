@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SPLIT — Train by level. Race for free.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --base:#0D0D0D;
+    --panel:#161616;
+    --panel-2:#1C1C1A;
+    --paper:#F7F5F0;
+    --paper-dim:#B4B2AC;
+    --muted:#6B6963;
+    --line:#2E2E2A;
+    --fuel:#D62828;
+    --fuel-soft:#3A1414;
+    --together:#F7F5F0;
+    --together-soft:#242420;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{background:var(--base); color:var(--paper); font-family:'Inter', sans-serif; overflow-x:hidden;}
+  ::selection{background:var(--fuel); color:var(--base);}
+  a{color:inherit;}
+
+  .noise{
+    position:fixed; inset:0; pointer-events:none; z-index:1; opacity:.03; mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  nav{
+    position:fixed; top:0; left:0; right:0; z-index:100;
+    display:flex; justify-content:space-between; align-items:center;
+    padding:22px clamp(20px,5vw,56px);
+    background:linear-gradient(180deg, rgba(13,13,13,.96), rgba(13,13,13,.7) 75%, transparent);
+    backdrop-filter:blur(6px);
+  }
+  .brand-group{display:flex; align-items:center; gap:12px;}
+  .owner-pill{
+    font-family:'JetBrains Mono', monospace; font-size:.62rem; letter-spacing:.1em; text-transform:uppercase;
+    color:var(--fuel); border:1px solid var(--fuel); padding:4px 10px; border-radius:20px; background:var(--fuel-soft);
+    display:none;
+  }
+  .brand{font-family:'Space Grotesk', sans-serif; font-weight:700; font-size:1.2rem; letter-spacing:-.01em;}
+  .brand .bar{color:var(--fuel);}
+  .navlinks{display:flex; gap:clamp(14px,2.6vw,30px); list-style:none;}
+  .navlinks a{
+    font-family:'JetBrains Mono', monospace; font-size:.7rem; letter-spacing:.1em; text-transform:uppercase;
+    color:var(--paper-dim); text-decoration:none; transition:color .2s;
+  }
+  .navlinks a:hover{color:var(--paper);}
+  .nav-cta{
+    font-family:'JetBrains Mono', monospace; font-size:.68rem; letter-spacing:.08em; text-transform:uppercase;
+    padding:10px 18px; border:1px solid var(--paper); border-radius:2px; text-decoration:none; color:var(--paper);
+    transition:all .2s; white-space:nowrap;
+  }
+  .nav-cta:hover{background:var(--paper); color:var(--base);}
+  @media (max-width:820px){ .navlinks{display:none;} }
+
+  section{padding:130px clamp(20px,6vw,80px) 0;}
+  .wrap{max-width:1180px; margin:0 auto;}
+
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace; font-size:.72rem; letter-spacing:.16em; text-transform:uppercase;
+    color:var(--muted); display:flex; align-items:center; gap:10px; margin-bottom:26px;
+  }
+  .eyebrow::before{content:''; width:26px; height:1px; background:var(--muted);}
+
+  /* HERO */
+  #hero{padding-top:170px; padding-bottom:90px; position:relative; overflow:hidden;}
+  .hero-bg{position:absolute; inset:0; z-index:0; opacity:.09; pointer-events:none;}
+  #hero > .wrap{position:relative; z-index:1;}
+  h1.hero-h{
+    font-family:'Space Grotesk', sans-serif; font-weight:700; font-size:clamp(2.5rem,6vw,4.3rem);
+    line-height:1.05; letter-spacing:-.02em; max-width:17ch;
+  }
+  .hero-h .accent-fuel{color:var(--fuel);}
+  .hero-h .accent-together{color:var(--together);}
+  .hero-sub{margin-top:24px; font-size:1.08rem; color:var(--paper-dim); max-width:56ch; line-height:1.65;}
+  .hero-actions{margin-top:36px; display:flex; gap:14px; flex-wrap:wrap;}
+  .btn{
+    font-family:'JetBrains Mono', monospace; font-size:.75rem; letter-spacing:.08em; text-transform:uppercase;
+    padding:15px 26px; border-radius:2px; cursor:pointer; border:1px solid var(--line); background:transparent;
+    color:var(--paper); transition:all .22s; text-decoration:none; display:inline-block;
+  }
+  .btn.fuel-solid{background:var(--fuel); color:var(--base); border-color:var(--fuel);}
+  .btn.together-outline{border-color:var(--together); color:var(--together);}
+  .btn.together-outline:hover{background:var(--together); color:var(--base);}
+
+  /* LANES (signature element) */
+  .lanes{margin-top:80px; display:grid; grid-template-columns:1fr 1fr; gap:1px; background:var(--line); border:1px solid var(--line);}
+  .lane{background:var(--panel-2); padding:30px clamp(18px,3vw,34px);}
+  .lane-tag{font-family:'JetBrains Mono'; font-size:.65rem; letter-spacing:.14em; text-transform:uppercase; margin-bottom:20px; display:flex; align-items:center; gap:8px;}
+  .lane-tag.p{color:var(--fuel);} .lane-tag.f{color:var(--together);}
+  .lane-tag .price{margin-left:auto; color:var(--muted); letter-spacing:.05em;}
+  .lane-steps{display:flex; flex-direction:column; gap:0;}
+  .lstep{display:flex; align-items:center; gap:14px; padding:13px 0;}
+  .lstep-n{
+    width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-family:'JetBrains Mono'; font-size:.72rem; flex-shrink:0; border:1px solid var(--line); color:var(--muted);
+  }
+  .lane.premium .lstep-n{border-color:var(--fuel); color:var(--fuel);}
+  .lane.free .lstep-n{border-color:var(--together); color:var(--together);}
+  .lstep-body h5{font-family:'Space Grotesk'; font-weight:600; font-size:.95rem; margin-bottom:2px;}
+  .lstep-body p{color:var(--paper-dim); font-size:.82rem;}
+  @media (max-width:820px){ .lanes{grid-template-columns:1fr;} }
+
+  .sec-eyebrow{font-family:'JetBrains Mono', monospace; font-size:.7rem; letter-spacing:.14em; text-transform:uppercase; margin-bottom:16px; display:flex; align-items:center; gap:10px;}
+  .sec-title{font-family:'Space Grotesk', sans-serif; font-weight:700; font-size:clamp(2rem,4.2vw,2.8rem); letter-spacing:-.015em; max-width:19ch; margin-bottom:20px;}
+  .sec-intro{color:var(--paper-dim); max-width:58ch; line-height:1.7; font-size:1.02rem; margin-bottom:54px;}
+
+  .product{padding-top:120px;}
+  .product-grid{display:grid; grid-template-columns:1fr 1fr; gap:60px; align-items:start;}
+  .feat-list{list-style:none; display:flex; flex-direction:column; gap:20px; margin-top:32px;}
+  .feat-list li{display:flex; gap:14px; align-items:flex-start;}
+  .feat-mark{width:6px; height:6px; border-radius:50%; margin-top:8px; flex-shrink:0;}
+  .feat-list.fuel .feat-mark{background:var(--fuel);}
+  .feat-list.together .feat-mark{background:var(--together);}
+  .feat-list h4{font-family:'Space Grotesk'; font-weight:600; font-size:1rem; margin-bottom:4px;}
+  .feat-list p{color:var(--paper-dim); font-size:.9rem; line-height:1.6;}
+
+  /* LEVEL SELECTOR + PLAN TABLE */
+  .mock{background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:26px clamp(18px,3vw,28px); position:sticky; top:110px;}
+  .level-toggle{display:flex; gap:8px; margin-bottom:0;}
+  .level-btn{
+    flex:1; font-family:'JetBrains Mono'; font-size:.72rem; letter-spacing:.06em; text-transform:uppercase;
+    padding:11px 8px; background:transparent; border:1px solid var(--line); color:var(--paper-dim); border-radius:3px;
+    cursor:pointer; transition:all .2s;
+  }
+  .level-btn.active{border-color:var(--fuel); color:var(--fuel); background:var(--fuel-soft);}
+  .plan-table{width:100%; border-collapse:collapse;}
+  .plan-table th{
+    text-align:left; font-family:'JetBrains Mono'; font-size:.62rem; letter-spacing:.1em; text-transform:uppercase;
+    color:var(--muted); padding-bottom:10px; border-bottom:1px solid var(--line); font-weight:500;
+  }
+  .plan-table td{padding:13px 0; border-bottom:1px solid var(--line); font-size:.86rem;}
+  .plan-table td:first-child{color:var(--paper-dim); font-family:'JetBrains Mono'; font-size:.78rem;}
+  .plan-table td.session{color:var(--paper);}
+  .plan-table td.dist{font-family:'JetBrains Mono'; color:var(--paper);}
+  .zone{font-family:'JetBrains Mono'; font-size:.68rem; padding:3px 8px; border-radius:2px; display:inline-block;}
+  .plan-note{margin-top:20px; padding-top:16px; border-top:1px solid var(--line); font-family:'JetBrains Mono'; font-size:.68rem; color:var(--muted); letter-spacing:.03em;}
+
+  /* TRAIN — STANDALONE 4-WEEK PLAN VIEWER */
+  .train-intro-grid{display:grid; grid-template-columns:1fr 1fr; gap:60px; margin-bottom:56px;}
+  @media (max-width:860px){ .train-intro-grid{grid-template-columns:1fr; gap:30px;} }
+  .plan-viewer{
+    position:relative; background:var(--panel); border:1px solid var(--line); border-radius:6px;
+    padding:32px clamp(20px,3vw,36px); max-width:900px; margin:0 auto;
+  }
+  .plan-controls{display:flex; flex-wrap:wrap; gap:22px; margin-bottom:26px; align-items:center; justify-content:space-between;}
+  .week-toggle{display:flex; gap:6px;}
+  .week-btn{
+    font-family:'JetBrains Mono'; font-size:.68rem; letter-spacing:.04em; padding:9px 14px;
+    background:transparent; border:1px solid var(--line); color:var(--paper-dim); border-radius:3px; cursor:pointer; transition:all .2s;
+  }
+  .week-btn.active{border-color:var(--paper); color:var(--paper); background:var(--panel-2);}
+  @media (max-width:640px){ .plan-controls{flex-direction:column; align-items:stretch;} }
+
+  /* FUEL SYNC MOCK */
+  .sync-row{display:flex; align-items:center; gap:14px; margin-bottom:18px;}
+  .sync-card{flex:1; background:var(--panel-2); border:1px solid var(--line); border-radius:5px; padding:16px 18px;}
+  .sync-card .lab{font-family:'JetBrains Mono'; font-size:.6rem; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin-bottom:8px;}
+  .sync-card .main{font-family:'Space Grotesk'; font-weight:600; font-size:1rem;}
+  .sync-arrow{color:var(--fuel); font-family:'JetBrains Mono'; font-size:1.1rem; flex-shrink:0;}
+  .mock-row{display:flex; justify-content:space-between; align-items:baseline; padding:12px 0; border-bottom:1px solid var(--line);}
+  .mock-row:last-child{border-bottom:none;}
+  .mock-row .k{font-size:.86rem; color:var(--paper-dim);}
+  .mock-row .v{font-family:'JetBrains Mono'; font-size:.92rem; color:var(--paper); font-weight:500;}
+  .mock-row .v.fuel{color:var(--fuel);}
+  .mock-bar-bg{width:100%; height:6px; background:var(--line); border-radius:3px; margin-top:8px; overflow:hidden;}
+  .mock-bar{height:100%; border-radius:3px;}
+
+  /* FUEL CALCULATOR */
+  .intensity-toggle{display:flex; gap:8px; margin:20px 0 16px;}
+  .intensity-btn{
+    flex:1; font-family:'JetBrains Mono'; font-size:.66rem; letter-spacing:.03em; text-transform:uppercase;
+    padding:10px 6px; background:transparent; border:1px solid var(--line); color:var(--paper-dim); border-radius:3px;
+    cursor:pointer; transition:all .2s;
+  }
+  .intensity-btn.active{border-color:var(--fuel); color:var(--fuel); background:var(--fuel-soft);}
+  .weight-row{
+    display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px;
+    padding:12px 14px; background:var(--panel-2); border:1px solid var(--line); border-radius:4px;
+  }
+  .weight-row label{font-family:'JetBrains Mono'; font-size:.72rem; color:var(--paper-dim); letter-spacing:.02em;}
+  .weight-row input{
+    width:70px; background:var(--base); border:1px solid var(--line); border-radius:3px; padding:8px 10px;
+    color:var(--paper); font-family:'JetBrains Mono'; font-size:.9rem; text-align:center;
+  }
+  .weight-row input:focus{outline:none; border-color:var(--fuel);}
+  .macro-grid{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:1px; background:var(--line); border:1px solid var(--line);
+    margin-bottom:14px; border-radius:4px; overflow:hidden;
+  }
+  .macro-cell{background:var(--panel-2); padding:14px 8px; text-align:center;}
+  .macro-k{font-family:'JetBrains Mono'; font-size:.6rem; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin-bottom:6px;}
+  .macro-v{font-family:'Space Grotesk'; font-weight:700; font-size:1.15rem; color:var(--paper);}
+  .phase-label{font-family:'JetBrains Mono'; font-size:.68rem; color:var(--muted); letter-spacing:.04em; margin-bottom:18px;}
+
+  /* TOGETHER VERIFY MOCK */
+  .verify-step{display:flex; gap:16px; align-items:flex-start; padding:16px 0; border-bottom:1px solid var(--line);}
+  .verify-step:last-child{border-bottom:none;}
+  .vnum{width:28px; height:28px; border-radius:50%; border:1px solid var(--together); color:var(--together); font-family:'JetBrains Mono'; font-size:.75rem; display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+  .verify-step h5{font-family:'Space Grotesk'; font-weight:600; font-size:.95rem; margin-bottom:3px;}
+  .verify-step p{color:var(--paper-dim); font-size:.85rem; line-height:1.55;}
+  .status-pill{font-family:'JetBrains Mono'; font-size:.65rem; letter-spacing:.06em; padding:4px 10px; border-radius:20px; background:var(--together-soft); color:var(--together); display:inline-block; margin-top:8px;}
+  .lb-row{display:grid; grid-template-columns:26px 1fr auto; gap:12px; align-items:center; padding:10px 0; border-bottom:1px solid var(--line); font-size:.85rem;}
+  .lb-row:last-child{border-bottom:none;}
+  .lb-rank{font-family:'JetBrains Mono'; color:var(--muted); font-size:.78rem;}
+  .lb-rank.you{color:var(--together);}
+  .lb-name.you{color:var(--paper);}
+  .lb-name{color:var(--paper-dim);}
+  .lb-val{font-family:'JetBrains Mono'; color:var(--paper-dim); font-size:.8rem;}
+  .free-badge{font-family:'JetBrains Mono'; font-size:.62rem; letter-spacing:.08em; text-transform:uppercase; color:var(--together); border:1px solid var(--together); padding:3px 9px; border-radius:20px;}
+
+  /* LOG / UPLOAD FORM */
+  .log-form{display:flex; flex-direction:column; gap:16px;}
+  .form-row{display:flex; flex-direction:column; gap:8px;}
+  .form-row label{font-family:'JetBrains Mono'; font-size:.68rem; letter-spacing:.06em; text-transform:uppercase; color:var(--muted);}
+  .form-row input[type="number"], .form-row input[type="date"]{
+    background:var(--panel-2); border:1px solid var(--line); border-radius:4px; padding:11px 13px;
+    color:var(--paper); font-family:'Inter'; font-size:.9rem;
+  }
+  .form-row input:focus{outline:none; border-color:var(--together);}
+  .upload-box{
+    border:1px dashed var(--line); border-radius:4px; padding:22px 14px; text-align:center; cursor:pointer;
+    color:var(--paper-dim); font-size:.85rem; transition:all .2s; background:var(--panel-2);
+  }
+  .upload-box:hover{border-color:var(--together);}
+  .upload-box.has-file{border-style:solid; border-color:var(--together); color:var(--together);}
+  #proofPreview{margin-top:10px; max-width:100%; max-height:140px; border-radius:4px; border:1px solid var(--line); object-fit:cover;}
+  #logStatus{font-family:'JetBrains Mono'; font-size:.72rem; min-height:16px; text-align:center;}
+
+  @media (max-width:860px){ .product-grid{grid-template-columns:1fr; gap:34px;} .mock{position:static;} }
+
+  /* CONTENT LOCK */
+  .mock-content.blurred{filter:blur(7px); pointer-events:none; user-select:none;}
+  .lock-overlay{
+    display:none; position:absolute; inset:0; z-index:5; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; gap:14px; padding:24px; background:rgba(19,18,15,.62); border-radius:6px;
+  }
+  .lock-overlay.show{display:flex;}
+  .lock-icon{font-size:1.7rem;}
+  .lock-overlay p{color:var(--paper); font-size:.9rem; max-width:24ch; line-height:1.5; font-family:'Space Grotesk'; font-weight:600;}
+
+  /* PRICING */
+  .price-grid{display:grid; grid-template-columns:1fr 1fr 1fr; gap:1px; background:var(--line); border:1px solid var(--line); max-width:1080px; margin:0 auto;}
+  .price-cell{background:var(--panel-2); padding:38px 32px;}
+  .price-cell.premium{background:var(--fuel-soft);}
+  .price-tag{font-family:'JetBrains Mono'; font-size:.68rem; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin-bottom:10px;}
+  .price-cell.premium .price-tag{color:var(--fuel);}
+  .price-amt{font-family:'Space Grotesk'; font-weight:700; font-size:2.2rem; margin-bottom:6px;}
+  .price-sub{color:var(--muted); font-family:'JetBrains Mono'; font-size:.72rem; margin-bottom:28px;}
+  .price-list{list-style:none; display:flex; flex-direction:column; gap:14px;}
+  .price-list li{font-size:.9rem; color:var(--paper-dim); display:flex; gap:10px; align-items:flex-start;}
+  .price-list li::before{content:'—'; color:var(--muted); flex-shrink:0;}
+  .price-cell.premium .price-list li::before{color:var(--fuel);}
+  @media (max-width:900px){ .price-grid{grid-template-columns:1fr;} }
+
+  #join{padding-top:130px; padding-bottom:130px; text-align:center;}
+  .join-title{font-family:'Space Grotesk'; font-weight:700; font-size:clamp(1.9rem,4.4vw,3rem); max-width:20ch; margin:0 auto 22px; letter-spacing:-.015em;}
+  .join-sub{color:var(--paper-dim); max-width:48ch; margin:0 auto 40px; line-height:1.6;}
+  .join-form{display:flex; gap:10px; max-width:440px; margin:0 auto; flex-wrap:wrap; justify-content:center;}
+  .join-form input{flex:1; min-width:220px; background:var(--panel); border:1px solid var(--line); border-radius:2px; padding:15px 18px; color:var(--paper); font-family:'Inter'; font-size:.92rem;}
+  .join-form input:focus{outline:none; border-color:var(--fuel);}
+  .join-note{margin-top:18px; font-family:'JetBrains Mono'; font-size:.68rem; color:var(--muted); letter-spacing:.05em;}
+
+  footer{max-width:1180px; margin:0 auto; padding:34px clamp(20px,6vw,80px) 50px; display:flex; justify-content:space-between; border-top:1px solid var(--line); font-family:'JetBrains Mono'; font-size:.65rem; letter-spacing:.08em; text-transform:uppercase; color:var(--muted);}
+
+  /* OWNER EDIT MODE */
+  [data-edit-key][contenteditable="true"]{
+    outline:1px dashed var(--fuel); outline-offset:4px; border-radius:2px; cursor:text;
+  }
+  [data-edit-key][contenteditable="true"]:hover{ background:rgba(232,128,79,.06); }
+  .owner-bar{
+    position:fixed; bottom:24px; right:24px; z-index:200; display:flex; gap:10px; align-items:center;
+  }
+  .owner-btn{
+    font-family:'JetBrains Mono', monospace; font-size:.7rem; letter-spacing:.06em; text-transform:uppercase;
+    padding:12px 18px; border-radius:30px; cursor:pointer; border:1px solid var(--fuel); background:var(--base);
+    color:var(--fuel); box-shadow:0 4px 18px rgba(0,0,0,.4); transition:all .2s;
+  }
+  .owner-btn:hover{background:var(--fuel); color:var(--base);}
+  .owner-btn.saving{border-color:var(--together); color:var(--together);}
+  .owner-btn.saving:hover{background:var(--together); color:var(--base);}
+  .owner-reset{
+    font-family:'JetBrains Mono'; font-size:.65rem; color:var(--muted); text-decoration:underline; cursor:pointer;
+    background:var(--panel); padding:12px 14px; border-radius:30px; border:1px solid var(--line); display:none;
+  }
+  .toast{
+    position:fixed; bottom:78px; right:24px; z-index:200; background:var(--panel); border:1px solid var(--line);
+    padding:10px 16px; border-radius:4px; font-family:'JetBrains Mono'; font-size:.68rem; color:var(--paper-dim);
+    opacity:0; transform:translateY(6px); transition:all .25s; pointer-events:none;
+  }
+  .toast.show{opacity:1; transform:translateY(0);}
+
+  /* PAYMENT MODAL */
+  .pay-overlay{
+    position:fixed; inset:0; background:rgba(10,9,7,.78); z-index:300; display:none;
+    align-items:center; justify-content:center; padding:20px; backdrop-filter:blur(3px);
+  }
+  .pay-overlay.show{display:flex;}
+  .pay-modal{background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:28px; max-width:420px; width:100%;}
+  .pay-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:22px; font-family:'Space Grotesk'; font-weight:600; font-size:1rem;}
+  .pay-close{cursor:pointer; color:var(--muted); font-size:1.15rem; line-height:1;}
+  .pay-close:hover{color:var(--paper);}
+  .pay-methods{display:flex; flex-direction:column; gap:10px;}
+  .pay-method{
+    display:flex; flex-direction:column; gap:3px; text-align:left; background:var(--panel-2); border:1px solid var(--line);
+    border-radius:5px; padding:16px 18px; cursor:pointer; color:var(--paper); transition:all .2s; width:100%; font-family:inherit;
+  }
+  .pay-method:hover{border-color:var(--fuel);}
+  .pay-method-name{font-family:'Space Grotesk'; font-weight:600; font-size:.95rem;}
+  .pay-method-desc{font-family:'Inter'; font-size:.8rem; color:var(--paper-dim);}
+  .pay-back{background:none; border:none; color:var(--muted); font-family:'JetBrains Mono'; font-size:.7rem; cursor:pointer; margin-bottom:16px; padding:0;}
+  .pay-back:hover{color:var(--paper);}
+  .pay-detail-row .lab{font-family:'JetBrains Mono'; font-size:.65rem; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin-bottom:8px;}
+  .pay-detail-row .num{font-family:'JetBrains Mono'; font-size:1.3rem; font-weight:600; color:var(--fuel); margin-bottom:10px;}
+  .pay-detail-row .note{font-size:.82rem; color:var(--paper-dim); line-height:1.5;}
+  .pay-confirmed{text-align:center; padding:10px 0;}
+  .pay-confirmed p{color:var(--paper-dim); font-size:.92rem; line-height:1.6; margin-bottom:18px;}
+  .code-entry{display:flex; gap:8px;}
+  .code-entry input{
+    flex:1; min-width:0; background:var(--panel-2); border:1px solid var(--line); border-radius:3px;
+    padding:12px 14px; color:var(--paper); font-family:'JetBrains Mono'; font-size:.85rem; letter-spacing:.05em;
+    text-transform:uppercase;
+  }
+  .code-entry input:focus{outline:none; border-color:var(--together);}
+  #codeMsg{margin-top:12px; font-family:'JetBrains Mono'; font-size:.72rem; min-height:16px;}
+</style>
+</head>
+<body>
+
+<div class="noise"></div>
+
+<nav>
+  <div class="brand-group">
+    <svg width="18" height="22" viewBox="0 0 24 28" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0;">
+      <ellipse cx="12" cy="5.5" rx="5" ry="5.5" fill="var(--fuel)"/>
+      <line x1="12" y1="11" x2="12" y2="27" stroke="var(--paper-dim)" stroke-width="1.8" stroke-linecap="round"/>
+    </svg>
+    <div class="brand">SPLIT<span class="bar">.</span></div>
+    <span class="owner-pill" id="ownerPill">Owner Mode</span>
+  </div>
+  <ul class="navlinks">
+    <li><a href="#train">Train</a></li>
+    <li><a href="#fuel">Fuel</a></li>
+    <li><a href="#together">Together</a></li>
+    <li><a href="#pricing">Pricing</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+  <a href="#join" class="nav-cta">Get early access</a>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <svg class="hero-bg" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+    <path d="M0,120 Q150,90 300,120 T600,120 T900,120 T1200,120" stroke="var(--paper)" stroke-width="1.4" fill="none"/>
+    <path d="M0,220 Q150,190 300,220 T600,220 T900,220 T1200,220" stroke="var(--paper)" stroke-width="1.4" fill="none"/>
+    <path d="M0,320 Q150,290 300,320 T600,320 T900,320 T1200,320" stroke="var(--fuel)" stroke-width="1.4" fill="none"/>
+    <path d="M0,420 Q150,390 300,420 T600,420 T900,420 T1200,420" stroke="var(--paper)" stroke-width="1.4" fill="none"/>
+    <path d="M0,520 Q150,490 300,520 T600,520 T900,520 T1200,520" stroke="var(--paper)" stroke-width="1.4" fill="none"/>
+    <path d="M0,620 Q150,590 300,620 T600,620 T900,620 T1200,620" stroke="var(--paper)" stroke-width="1.4" fill="none"/>
+  </svg>
+  <div class="wrap">
+    <div class="eyebrow" data-edit-key="hero-eyebrow">Built for erg training</div>
+    <h1 class="hero-h" data-edit-key="hero-h1"><span class="accent-fuel">Train by level.</span> Race for free.</h1>
+    <p class="hero-sub" data-edit-key="hero-sub">Tell SPLIT whether you're a beginner, intermediate, or expert, and get a structured training plan — real distances, real intensity zones, phased over weeks — with a nutrition plan synced to every session. Logging your rows and competing on the leaderboard costs nothing, as long as you can prove you did the work.</p>
+    <div class="hero-actions">
+      <a href="#train" class="btn fuel-solid">Build my plan — Premium</a>
+      <a href="#together" class="btn together-outline">Log a row — Free</a>
+    </div>
+
+    <div class="lanes">
+      <div class="lane premium">
+        <div class="lane-tag p" data-edit-key="lane-premium-tag">Premium <span class="price">Train + Fuel</span></div>
+        <div class="lane-steps" data-edit-key="lane-premium-steps">
+          <div class="lstep"><div class="lstep-n">1</div><div class="lstep-body"><h5>Pick your level</h5><p>Beginner, intermediate, or expert</p></div></div>
+          <div class="lstep"><div class="lstep-n">2</div><div class="lstep-body"><h5>Get a phased plan</h5><p>Distance + intensity zone, session by session</p></div></div>
+          <div class="lstep"><div class="lstep-n">3</div><div class="lstep-body"><h5>Fuel syncs automatically</h5><p>Meals matched to each day's training load</p></div></div>
+        </div>
+      </div>
+      <div class="lane free">
+        <div class="lane-tag f" data-edit-key="lane-free-tag">Free <span class="price">Together</span></div>
+        <div class="lane-steps" data-edit-key="lane-free-steps">
+          <div class="lstep"><div class="lstep-n">1</div><div class="lstep-body"><h5>Log a distance</h5><p>Any session, any day</p></div></div>
+          <div class="lstep"><div class="lstep-n">2</div><div class="lstep-body"><h5>Attach proof</h5><p>Monitor photo or screenshot</p></div></div>
+          <div class="lstep"><div class="lstep-n">3</div><div class="lstep-body"><h5>Verified instantly</h5><p>Goes straight to the leaderboard</p></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TRAIN (paid) -->
+<section id="train" class="product">
+  <div class="wrap">
+    <div class="sec-eyebrow" style="color:var(--fuel);" data-edit-key="train-eyebrow">Product 01 — Train · Premium</div>
+    <h2 class="sec-title" data-edit-key="train-title">A real 4-week plan, scaled to where you actually are.</h2>
+    <div class="train-intro-grid">
+      <p class="sec-intro" style="margin-bottom:0;" data-edit-key="train-intro">No generic "row 20 minutes a day" advice, and no plan that repeats the same week forever. SPLIT asks one question — beginner, intermediate, or expert — and builds a real 4-week block around it: base, build, peak, then taper, with the distance and intensity zone for every session laid out in advance.</p>
+      <ul class="feat-list fuel" data-edit-key="train-features">
+        <li><span class="feat-mark"></span><div><h4>Built around your level</h4><p>Volume and intensity are calibrated to experience, not a one-size template.</p></div></li>
+        <li><span class="feat-mark"></span><div><h4>Progresses over 4 real weeks</h4><p>Each week shifts — more volume, then more intensity, then a taper — instead of repeating.</p></div></li>
+        <li><span class="feat-mark"></span><div><h4>Every session specified</h4><p>Exact distance and intensity zone, no guessing what "hard" means that day.</p></div></li>
+        <li><span class="feat-mark"></span><div><h4>Coach-reviewed structure</h4><p>Built on the same base → build → peak → taper logic a coach would use.</p></div></li>
+      </ul>
+    </div>
+
+    <div class="plan-viewer" id="trainMock">
+      <div class="lock-overlay" id="trainLock">
+        <div class="lock-icon">🔒</div>
+        <p>Your 4-week training plan unlocks after you subscribe.</p>
+        <button class="btn fuel-solid" style="border:none; cursor:pointer;" onclick="openPayment(750)">Unlock Premium</button>
+      </div>
+      <div class="mock-content">
+        <div class="plan-controls">
+          <div class="level-toggle">
+            <button class="level-btn" data-level="beginner" onclick="setLevel('beginner')">Beginner</button>
+            <button class="level-btn active" data-level="intermediate" onclick="setLevel('intermediate')">Intermediate</button>
+            <button class="level-btn" data-level="expert" onclick="setLevel('expert')">Expert</button>
+          </div>
+          <div class="week-toggle">
+            <button class="week-btn active" data-week="1" onclick="setWeek(1)">Week 1</button>
+            <button class="week-btn" data-week="2" onclick="setWeek(2)">Week 2</button>
+            <button class="week-btn" data-week="3" onclick="setWeek(3)">Week 3</button>
+            <button class="week-btn" data-week="4" onclick="setWeek(4)">Week 4</button>
+          </div>
+        </div>
+        <table class="plan-table">
+          <thead><tr><th>Day</th><th>Session</th><th>Distance</th><th>Zone</th></tr></thead>
+          <tbody id="planBody"></tbody>
+        </table>
+        <div class="plan-note" id="planNote">Week 1 — base phase</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FUEL (paid, synced) -->
+<section id="fuel" class="product">
+  <div class="wrap">
+    <div class="sec-eyebrow" style="color:var(--fuel);" data-edit-key="fuel-eyebrow">Product 02 — Fuel · Premium, bundled</div>
+    <h2 class="sec-title" data-edit-key="fuel-title">Nutrition that reads your training plan, not just your day.</h2>
+    <div class="product-grid">
+      <div>
+        <p class="sec-intro" style="margin-bottom:0;" data-edit-key="fuel-intro">Fuel isn't a separate app you have to update — it reads directly from the plan built in Train. Targets are calculated in grams per kilogram of bodyweight, the same method sports dietitians use for endurance athletes, so a threshold day and a rest day get genuinely different numbers.</p>
+        <ul class="feat-list fuel" data-edit-key="fuel-features">
+          <li><span class="feat-mark"></span><div><h4>Synced to the plan, not the moment</h4><p>Today's session intensity sets today's macro targets automatically.</p></div></li>
+          <li><span class="feat-mark"></span><div><h4>Calculated in grams, not guesses</h4><p>Carbs, protein, and fat targets scale to your bodyweight using standard endurance-sport ratios.</p></div></li>
+          <li><span class="feat-mark"></span><div><h4>Load-matched carbs</h4><p>Higher-intensity days carry more carbohydrate per kilogram, automatically.</p></div></li>
+          <li><span class="feat-mark"></span><div><h4>One less thing to plan</h4><p>Bundled into Premium — no separate subscription, no separate app.</p></div></li>
+        </ul>
+      </div>
+      <div class="mock" id="fuelMock">
+        <div class="lock-overlay" id="fuelLock">
+          <div class="lock-icon">🔒</div>
+          <p>Your synced meal plan unlocks after you subscribe.</p>
+          <button class="btn fuel-solid" style="border:none; cursor:pointer;" onclick="openPayment(750)">Unlock Premium</button>
+        </div>
+        <div class="mock-content">
+          <div class="sync-row" data-edit-key="fuel-sync">
+            <div class="sync-card"><div class="lab">From Train</div><div class="main" id="fuelSessionLabel">Threshold / race prep</div></div>
+            <div class="sync-arrow">→</div>
+            <div class="sync-card"><div class="lab">Carb target</div><div class="main" style="color:var(--fuel);" id="fuelCarbLoadLabel">High-carb day</div></div>
+          </div>
+
+          <div class="week-toggle" style="margin-bottom:16px;">
+            <button class="week-btn active" data-fuelweek="1" onclick="setFuelWeek(1)">Week 1</button>
+            <button class="week-btn" data-fuelweek="2" onclick="setFuelWeek(2)">Week 2</button>
+            <button class="week-btn" data-fuelweek="3" onclick="setFuelWeek(3)">Week 3</button>
+            <button class="week-btn" data-fuelweek="4" onclick="setFuelWeek(4)">Week 4</button>
+          </div>
+          <div class="phase-label" id="fuelPhaseLabel">Week 1 — base phase</div>
+
+          <div class="intensity-toggle">
+            <button class="intensity-btn" data-intensity="easy" onclick="setIntensity('easy')">Easy day</button>
+            <button class="intensity-btn" data-intensity="moderate" onclick="setIntensity('moderate')">Moderate</button>
+            <button class="intensity-btn active" data-intensity="hard" onclick="setIntensity('hard')">Hard / Threshold</button>
+          </div>
+
+          <div class="weight-row">
+            <label for="fuelWeight">Your weight (kg)</label>
+            <input type="number" id="fuelWeight" value="70" min="35" max="150" oninput="calcFuel()">
+          </div>
+
+          <div class="macro-grid">
+            <div class="macro-cell"><div class="macro-k">Carbs</div><div class="macro-v" id="fuelCarbs">630g</div></div>
+            <div class="macro-cell"><div class="macro-k">Protein</div><div class="macro-v" id="fuelProtein">112g</div></div>
+            <div class="macro-cell"><div class="macro-k">Fat</div><div class="macro-v" id="fuelFat">70g</div></div>
+          </div>
+          <div class="mock-row"><span class="k">Total energy</span><span class="v fuel" id="fuelKcal">4,150 kcal</span></div>
+          <div class="mock-row"><span class="k">Method</span><span class="v" style="font-size:.7rem; color:var(--muted);">g/kg bodyweight — endurance-sport ratios</span></div>
+          <div class="plan-note" data-edit-key="fuel-note">Prioritize carbs in the 30–60 minute window right after training — that's when muscles absorb them fastest.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TOGETHER (free) -->
+<section id="together" class="product">
+  <div class="wrap">
+    <div class="sec-eyebrow" style="color:var(--together);" data-edit-key="together-eyebrow">Product 03 — Together <span class="free-badge">Always free</span></div>
+    <h2 class="sec-title" data-edit-key="together-title">Log it, prove it, and it counts immediately.</h2>
+    <div class="product-grid">
+      <div>
+        <p class="sec-intro" style="margin-bottom:0;" data-edit-key="together-intro">Anyone can log a distance and claim it — so Together asks for proof first. Attach a photo of the monitor or a screenshot, and the moment it's accepted, the distance is verified and posted straight to the leaderboard. No subscription, ever.</p>
+        <ul class="feat-list together" data-edit-key="together-features">
+          <li><span class="feat-mark"></span><div><h4>Free for everyone</h4><p>Logging and competing never require a Premium plan.</p></div></li>
+          <li><span class="feat-mark"></span><div><h4>Proof-gated entries</h4><p>A monitor photo or screenshot is required before anything counts.</p></div></li>
+          <li><span class="feat-mark"></span><div><h4>Instant verification</h4><p>Once proof is accepted, the distance posts to the leaderboard right away.</p></div></li>
+          <li><span class="feat-mark"></span><div><h4>Club vs. club</h4><p>Weekly totals pit clubs against each other, not just individuals.</p></div></li>
+        </ul>
+      </div>
+      <div class="mock">
+        <div class="log-form">
+          <div class="form-row">
+            <label for="logDistance">Distance (meters)</label>
+            <input type="number" id="logDistance" placeholder="e.g. 6000" min="1">
+          </div>
+          <div class="form-row">
+            <label for="logDate">Date</label>
+            <input type="date" id="logDate">
+          </div>
+          <div class="form-row">
+            <label>Proof photo (monitor screen)</label>
+            <div class="upload-box" id="uploadBox" onclick="document.getElementById('proofFile').click()">
+              <span id="uploadLabel">📷 Tap to choose a photo</span>
+            </div>
+            <input type="file" id="proofFile" accept="image/*" style="display:none;" onchange="handleProofUpload(event)">
+            <img id="proofPreview" style="display:none;">
+          </div>
+          <button class="btn together-outline" style="width:100%; cursor:pointer;" onclick="submitLog()">Send for verification</button>
+          <div id="logStatus"></div>
+        </div>
+        <div class="mock-row" style="border-top:1px solid var(--line); padding-top:16px; margin-top:20px;"><span class="k" style="font-family:'JetBrains Mono'; font-size:.68rem; letter-spacing:.1em; text-transform:uppercase; color:var(--muted);">This Week</span></div>
+        <div data-edit-key="together-leaderboard">
+          <div class="lb-row"><span class="lb-rank">1</span><span class="lb-name">Karim H.</span><span class="lb-val">9,400m</span></div>
+          <div class="lb-row"><span class="lb-rank">2</span><span class="lb-name">Nour A.</span><span class="lb-val">8,950m</span></div>
+          <div class="lb-row"><span class="lb-rank you">3</span><span class="lb-name you">You</span><span class="lb-val">8,600m</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section id="pricing">
+  <div class="wrap">
+    <div class="sec-eyebrow" style="color:var(--muted); justify-content:center;" data-edit-key="pricing-eyebrow">Pricing</div>
+    <h2 class="sec-title" style="margin:0 auto 20px; text-align:center;" data-edit-key="pricing-title">Compete for free. Train seriously for a fee.</h2>
+    <p class="sec-intro" style="margin:0 auto 54px; text-align:center;" data-edit-key="pricing-intro">Together stays free forever — proof-based logging shouldn't cost anything. Train and Fuel are bundled together as one Premium subscription.</p>
+    <div class="price-grid">
+      <div class="price-cell" data-edit-key="pricing-free">
+        <div class="price-tag">Free</div>
+        <div class="price-amt">EGP 0</div>
+        <div class="price-sub">Forever</div>
+        <ul class="price-list">
+          <li>Unlimited distance logging</li>
+          <li>Proof-based verification</li>
+          <li>Club vs. club leaderboard</li>
+          <li>Personal history &amp; totals</li>
+        </ul>
+      </div>
+      <div class="price-cell" data-edit-key="pricing-student">
+        <div class="price-tag" style="color:var(--together);">Beginner</div>
+        <div class="price-amt">EGP 500<span style="font-size:1rem; color:var(--muted);">/mo</span></div>
+        <div class="price-sub">Just starting out</div>
+        <ul class="price-list">
+          <li>Full phased training plan</li>
+          <li>Level-calibrated distance &amp; intensity</li>
+          <li>Nutrition synced to every session</li>
+          <li>Built for your first training block</li>
+        </ul>
+        <button class="btn together-outline" style="width:100%; margin-top:26px; cursor:pointer;" onclick="openPayment(500)">Subscribe — Beginner</button>
+      </div>
+      <div class="price-cell premium" data-edit-key="pricing-premium">
+        <div class="price-tag">Premium</div>
+        <div class="price-amt">EGP 750<span style="font-size:1rem; color:var(--muted);">/mo</span></div>
+        <div class="price-sub">Train + Fuel, bundled</div>
+        <ul class="price-list">
+          <li>Full phased training plan</li>
+          <li>Level-calibrated distance &amp; intensity</li>
+          <li>Nutrition synced to every session</li>
+          <li>Everything in Free, included</li>
+        </ul>
+        <button class="btn fuel-solid" style="width:100%; margin-top:26px; border:none; cursor:pointer;" onclick="openPayment(750)">Subscribe to Premium</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- JOIN -->
+<section id="join">
+  <div class="wrap">
+    <div class="eyebrow" style="justify-content:center;" data-edit-key="join-eyebrow">Early access</div>
+    <h2 class="join-title" data-edit-key="join-title">Be first on the water with SPLIT.</h2>
+    <p class="join-sub" data-edit-key="join-sub">Early access opens to a small group of clubs before a wider release. Leave an email and get pulled in first.</p>
+    <form class="join-form" onsubmit="event.preventDefault(); this.querySelector('button').textContent='Request sent';">
+      <input type="email" placeholder="you@club.com" required>
+      <button type="submit" class="btn fuel-solid" style="border:none; cursor:pointer;">Request access</button>
+    </form>
+    <div class="join-note">No spam. One email when your club gets an invite.</div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact" style="padding-top:0; padding-bottom:60px;">
+  <div class="wrap" style="text-align:center;">
+    <div class="eyebrow" style="justify-content:center;" data-edit-key="contact-eyebrow">Contact</div>
+    <p style="font-family:'JetBrains Mono'; font-size:.95rem; color:var(--paper-dim);" data-edit-key="contact-line">Questions, club partnerships, or payment help — call or WhatsApp <span style="color:var(--paper);">01026815793</span>.</p>
+  </div>
+</section>
+
+<footer>
+  <span>SPLIT — 2026</span>
+  <span>Train · Fuel · Together</span>
+</footer>
+
+<!-- OWNER EDIT CONTROLS -->
+<div class="owner-bar">
+  <span class="owner-reset" id="premiumResetBtn" style="display:inline-block;" onclick="resetPremiumStatus()">🔒 Reset premium (test)</span>
+  <span class="owner-reset" id="resetBtn" onclick="resetEdits()">Reset to original</span>
+  <button class="owner-btn" id="editBtn" onclick="toggleOwner()">🔒 Owner Edit</button>
+</div>
+<div class="toast" id="toast"></div>
+
+<!-- PAYMENT MODAL -->
+<div class="pay-overlay" id="payOverlay" onclick="if(event.target===this) closePayment()">
+  <div class="pay-modal">
+    <div class="pay-head">
+      <span>Subscribe — <span id="payAmountHead">EGP 500/mo</span></span>
+      <span class="pay-close" onclick="closePayment()">✕</span>
+    </div>
+
+    <div class="pay-methods" id="payMethods">
+      <button class="pay-method" onclick="selectPayment('vodafone')">
+        <span class="pay-method-name">Vodafone Cash</span>
+        <span class="pay-method-desc">Pay from your mobile wallet</span>
+      </button>
+      <button class="pay-method" onclick="selectPayment('instapay')">
+        <span class="pay-method-name">InstaPay</span>
+        <span class="pay-method-desc">Pay by bank transfer app</span>
+      </button>
+    </div>
+
+    <div class="pay-instructions" id="payInstructions" style="display:none;">
+      <button class="pay-back" onclick="backToMethods()">← Back</button>
+      <div class="pay-detail-row" id="vodafoneDetail" style="display:none;" data-edit-key="pay-vodafone-detail">
+        <div class="lab">Send EGP <span id="vodafoneAmount">500</span> via Vodafone Cash to</div>
+        <div class="num">01026815793</div>
+        <div class="note">Use your name as the transfer reference, then confirm below.</div>
+      </div>
+      <div class="pay-detail-row" id="instapayDetail" style="display:none;" data-edit-key="pay-instapay-detail">
+        <div class="lab">Send EGP <span id="instapayAmount">500</span> via InstaPay to</div>
+        <div class="num">01280671291</div>
+        <div class="note">Use your name as the transfer reference, then confirm below.</div>
+      </div>
+      <button class="btn fuel-solid" style="width:100%; margin-top:18px; border:none; cursor:pointer;" onclick="confirmPayment()">I've sent the payment</button>
+    </div>
+
+    <div class="pay-confirmed" id="payConfirmed" style="display:none;">
+      <p data-edit-key="pay-confirm-text">Once your transfer is confirmed, you'll get an access code on WhatsApp. Enter it below to activate.</p>
+      <div class="code-entry">
+        <input type="text" id="codeInput" placeholder="Enter access code" maxlength="20">
+        <button class="btn fuel-solid" style="border:none; cursor:pointer;" onclick="redeemCode()">Activate</button>
+      </div>
+      <div id="codeMsg"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const Z2 = ["#242420","#B4B2AC"];
+  const Z34 = ["#3A1414","#D62828"];
+  const Z5 = ["#D62828","#0D0D0D"];
+
+  const plans = {
+    beginner: {
+      1: { note: "Week 1 of 4 — base phase", rows: [
+        ["Mon","Steady state","3,000m","Zone 2",...Z2],
+        ["Wed","Technique + steady","2,500m","Zone 1–2",...Z2],
+        ["Fri","Steady state","3,500m","Zone 2",...Z2],
+        ["Sat","Long steady","4,500m","Zone 2",...Z2]
+      ]},
+      2: { note: "Week 2 of 4 — build phase", rows: [
+        ["Mon","Steady state","4,000m","Zone 2",...Z2],
+        ["Wed","Technique + steady","3,000m","Zone 1–2",...Z2],
+        ["Fri","Steady state","4,500m","Zone 2",...Z2],
+        ["Sat","Long steady","6,000m","Zone 2",...Z2]
+      ]},
+      3: { note: "Week 3 of 4 — peak phase", rows: [
+        ["Mon","Steady state","4,500m","Zone 2",...Z2],
+        ["Tue","Light intervals 3×500m","2,500m","Zone 3",...Z34],
+        ["Fri","Steady state","5,000m","Zone 2",...Z2],
+        ["Sat","Long steady","7,000m","Zone 2",...Z2]
+      ]},
+      4: { note: "Week 4 of 4 — taper + test", rows: [
+        ["Mon","Easy steady","3,000m","Zone 1–2",...Z2],
+        ["Wed","Technique","2,000m","Zone 1",...Z2],
+        ["Fri","2K test","2,000m","Zone 4–5",...Z5],
+        ["Sat","Easy paddle","3,000m","Zone 1",...Z2]
+      ]}
+    },
+    intermediate: {
+      1: { note: "Week 1 of 4 — base phase", rows: [
+        ["Mon","Steady state","8,000m","Zone 2",...Z2],
+        ["Tue","Intervals 4×750m","4,000m","Zone 4",...Z34],
+        ["Thu","Threshold 2×15min","6,500m","Zone 3–4",...Z34],
+        ["Sat","Long steady","9,000m","Zone 2",...Z2]
+      ]},
+      2: { note: "Week 2 of 4 — build phase", rows: [
+        ["Mon","Steady state","8,500m","Zone 2",...Z2],
+        ["Tue","Intervals 4×1000m","4,800m","Zone 4",...Z34],
+        ["Thu","Threshold 2×20min","7,500m","Zone 3–4",...Z34],
+        ["Sat","Long steady","10,000m","Zone 2",...Z2]
+      ]},
+      3: { note: "Week 3 of 4 — peak phase", rows: [
+        ["Mon","Steady state","9,000m","Zone 2",...Z2],
+        ["Tue","Intervals 5×1000m","6,000m","Zone 4–5",...Z5],
+        ["Thu","Threshold 3×15min","8,000m","Zone 3–4",...Z34],
+        ["Sat","Long steady","11,000m","Zone 2",...Z2]
+      ]},
+      4: { note: "Week 4 of 4 — taper + test", rows: [
+        ["Mon","Easy steady","6,000m","Zone 2",...Z2],
+        ["Tue","Race pace 4×500m","2,500m","Zone 5",...Z5],
+        ["Thu","Easy steady","5,000m","Zone 1–2",...Z2],
+        ["Sat","2K test","2,000m","Zone 5",...Z5]
+      ]}
+    },
+    expert: {
+      1: { note: "Week 1 of 4 — base phase", rows: [
+        ["Mon","Steady state","12,000m","Zone 2",...Z2],
+        ["Tue","Intervals 6×1000m","7,200m","Zone 5",...Z5],
+        ["Thu","Threshold 3×20min","11,000m","Zone 4",...Z34],
+        ["Fri","Race pace 4×500m","3,600m","Zone 5",...Z5],
+        ["Sat","Long steady","14,000m","Zone 2",...Z2]
+      ]},
+      2: { note: "Week 2 of 4 — build phase", rows: [
+        ["Mon","Steady state","13,000m","Zone 2",...Z2],
+        ["Tue","Intervals 6×1000m","7,500m","Zone 5",...Z5],
+        ["Thu","Threshold 3×20min","12,000m","Zone 4",...Z34],
+        ["Fri","Race pace 5×500m","4,200m","Zone 5",...Z5],
+        ["Sat","Long steady","15,000m","Zone 2",...Z2]
+      ]},
+      3: { note: "Week 3 of 4 — peak phase", rows: [
+        ["Mon","Steady state","13,500m","Zone 2",...Z2],
+        ["Tue","Intervals 8×750m","8,000m","Zone 5",...Z5],
+        ["Thu","Threshold 4×15min","12,500m","Zone 4",...Z34],
+        ["Fri","Race pace 6×500m","4,800m","Zone 5",...Z5],
+        ["Sat","Long steady","16,000m","Zone 2",...Z2]
+      ]},
+      4: { note: "Week 4 of 4 — taper + race", rows: [
+        ["Mon","Easy steady","8,000m","Zone 2",...Z2],
+        ["Tue","Race pace 3×500m","2,200m","Zone 5",...Z5],
+        ["Thu","Easy steady","6,000m","Zone 1–2",...Z2],
+        ["Sat","2K test / race","2,000m","Zone 5",...Z5]
+      ]}
+    }
+  };
+
+  let currentLevel = 'intermediate';
+  let currentWeek = 1;
+
+  function renderPlan(){
+    const data = plans[currentLevel][currentWeek];
+    const body = document.getElementById('planBody');
+    body.innerHTML = data.rows.map(r => `
+      <tr>
+        <td>${r[0]}</td>
+        <td class="session">${r[1]}</td>
+        <td class="dist">${r[2]}</td>
+        <td><span class="zone" style="background:${r[4]}; color:${r[5]};">${r[3]}</span></td>
+      </tr>
+    `).join('');
+    document.getElementById('planNote').textContent = data.note;
+  }
+
+  function setLevel(level){
+    currentLevel = level;
+    document.querySelectorAll('.level-btn').forEach(b => b.classList.toggle('active', b.dataset.level === level));
+    renderPlan();
+  }
+
+  function setWeek(week){
+    currentWeek = week;
+    document.querySelectorAll('[data-week]').forEach(b => b.classList.toggle('active', parseInt(b.dataset.week) === week));
+    renderPlan();
+  }
+
+  renderPlan();
+
+  /* ---------- FUEL CALCULATOR (g/kg bodyweight, endurance-sport ratios) ---------- */
+  const intensityData = {
+    easy:     { carbFactor: 5, label: "Steady state / rest",   carbLoad: "Moderate-carb day" },
+    moderate: { carbFactor: 7, label: "Moderate volume",       carbLoad: "High-carb day" },
+    hard:     { carbFactor: 9, label: "Threshold / race prep", carbLoad: "Very high-carb day" }
+  };
+  const weekPhase = {
+    1: { label: "Week 1 — base phase",  carbMultiplier: 1.00 },
+    2: { label: "Week 2 — build phase", carbMultiplier: 1.00 },
+    3: { label: "Week 3 — peak phase",  carbMultiplier: 1.08 },
+    4: { label: "Week 4 — taper phase", carbMultiplier: 0.85 }
+  };
+  const PROTEIN_PER_KG = 1.6; // ISSN endurance-athlete range: 1.2–2.0 g/kg
+  const FAT_PER_KG = 1.0;     // baseline to protect essential fatty acid / hormone needs
+  let currentIntensity = 'hard';
+  let currentFuelWeek = 1;
+
+  function calcFuel(){
+    const weightInput = document.getElementById('fuelWeight');
+    let weight = parseFloat(weightInput.value);
+    if(!weight || weight <= 0 || weight > 200) weight = 70;
+
+    const data = intensityData[currentIntensity];
+    const phase = weekPhase[currentFuelWeek];
+    const carbs = Math.round(weight * data.carbFactor * phase.carbMultiplier);
+    const protein = Math.round(weight * PROTEIN_PER_KG);
+    const fat = Math.round(weight * FAT_PER_KG);
+    const kcal = Math.round(carbs * 4 + protein * 4 + fat * 9);
+
+    document.getElementById('fuelCarbs').textContent = carbs + 'g';
+    document.getElementById('fuelProtein').textContent = protein + 'g';
+    document.getElementById('fuelFat').textContent = fat + 'g';
+    document.getElementById('fuelKcal').textContent = kcal.toLocaleString() + ' kcal';
+  }
+
+  function setIntensity(level){
+    currentIntensity = level;
+    document.querySelectorAll('.intensity-btn').forEach(b => b.classList.toggle('active', b.dataset.intensity === level));
+    document.getElementById('fuelSessionLabel').textContent = intensityData[level].label;
+    document.getElementById('fuelCarbLoadLabel').textContent = intensityData[level].carbLoad;
+    calcFuel();
+  }
+
+  function setFuelWeek(week){
+    currentFuelWeek = week;
+    document.querySelectorAll('[data-fuelweek]').forEach(b => b.classList.toggle('active', parseInt(b.dataset.fuelweek) === week));
+    document.getElementById('fuelPhaseLabel').textContent = weekPhase[week].label;
+    calcFuel();
+  }
+  calcFuel();
+
+  /* ---------- PROOF UPLOAD / LOG SUBMISSION ---------- */
+  function handleProofUpload(event){
+    const file = event.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e){
+      const preview = document.getElementById('proofPreview');
+      preview.src = e.target.result;
+      preview.style.display = 'block';
+      document.getElementById('uploadLabel').textContent = '✓ ' + file.name;
+      document.getElementById('uploadBox').classList.add('has-file');
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function submitLog(){
+    const distance = document.getElementById('logDistance').value;
+    const date = document.getElementById('logDate').value;
+    const file = document.getElementById('proofFile').files[0];
+    const status = document.getElementById('logStatus');
+
+    if(!distance || distance <= 0){
+      status.style.color = '#D62828'; status.textContent = 'Enter a distance first.';
+      return;
+    }
+    if(!file){
+      status.style.color = '#D62828'; status.textContent = 'Choose a proof photo before sending.';
+      return;
+    }
+
+    status.style.color = 'var(--together)';
+    status.textContent = 'Opening WhatsApp — attach the same photo there to finish.';
+
+    const dateText = date || 'today';
+    const message = `New row on SPLIT: ${distance}m on ${dateText}. Attaching proof photo.`;
+    const waUrl = 'https://wa.me/201026815793?text=' + encodeURIComponent(message);
+    setTimeout(() => window.open(waUrl, '_blank'), 700);
+  }
+
+  /* ---------- OWNER EDIT MODE ---------- */
+  const OWNER_PASSCODE = 'youssef-owner';
+  const STORAGE_KEY = 'split-site-edits';
+  let ownerActive = false;
+
+  function showToast(msg){
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  async function loadEdits(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(raw){
+        const data = JSON.parse(raw);
+        Object.keys(data).forEach(k => {
+          const el = document.querySelector(`[data-edit-key="${k}"]`);
+          if(el) el.innerHTML = data[k];
+        });
+      }
+    }catch(e){ /* no saved edits yet — that's fine */ }
+  }
+
+  async function saveEdits(){
+    const els = document.querySelectorAll('[data-edit-key]');
+    const data = {};
+    els.forEach(el => { data[el.dataset.editKey] = el.innerHTML; });
+    try{
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      showToast('Saved ✓ Your edits will load next time you open this page on this device.');
+    }catch(e){
+      showToast('Could not save — try again.');
+    }
+  }
+
+  async function resetEdits(){
+    if(!confirm('Reset all your edits and reload the original page?')) return;
+    try{ localStorage.removeItem(STORAGE_KEY); }catch(e){}
+    location.reload();
+  }
+
+  function toggleOwner(){
+    const btn = document.getElementById('editBtn');
+    const pill = document.getElementById('ownerPill');
+    const resetBtn = document.getElementById('resetBtn');
+
+    if(!ownerActive){
+      const code = prompt('Enter owner passcode to edit this page:');
+      if(code !== OWNER_PASSCODE){
+        if(code !== null) showToast('Wrong passcode.');
+        return;
+      }
+      ownerActive = true;
+      document.querySelectorAll('[data-edit-key]').forEach(el => el.setAttribute('contenteditable','true'));
+      btn.textContent = '💾 Save & Lock';
+      btn.classList.add('saving');
+      pill.style.display = 'inline-block';
+      resetBtn.style.display = 'inline-block';
+      showToast('Owner mode on — click any dashed text to edit it.');
+    } else {
+      ownerActive = false;
+      document.querySelectorAll('[data-edit-key]').forEach(el => el.removeAttribute('contenteditable'));
+      btn.textContent = '🔒 Owner Edit';
+      btn.classList.remove('saving');
+      pill.style.display = 'none';
+      resetBtn.style.display = 'none';
+      saveEdits();
+    }
+  }
+
+  /* ---------- PAYMENT MODAL ---------- */
+  let selectedAmount = 750;
+  function openPayment(amount){
+    selectedAmount = amount || 750;
+    document.getElementById('payAmountHead').textContent = 'EGP ' + selectedAmount + '/mo';
+    document.getElementById('vodafoneAmount').textContent = selectedAmount;
+    document.getElementById('instapayAmount').textContent = selectedAmount;
+    document.getElementById('payOverlay').classList.add('show');
+  }
+  function closePayment(){
+    document.getElementById('payOverlay').classList.remove('show');
+    document.getElementById('payMethods').style.display = 'flex';
+    document.getElementById('payInstructions').style.display = 'none';
+    document.getElementById('payConfirmed').style.display = 'none';
+    document.getElementById('vodafoneDetail').style.display = 'none';
+    document.getElementById('instapayDetail').style.display = 'none';
+    document.getElementById('codeInput').value = '';
+    document.getElementById('codeMsg').textContent = '';
+  }
+  function selectPayment(method){
+    document.getElementById('payMethods').style.display = 'none';
+    document.getElementById('payInstructions').style.display = 'block';
+    document.getElementById('vodafoneDetail').style.display = method === 'vodafone' ? 'block' : 'none';
+    document.getElementById('instapayDetail').style.display = method === 'instapay' ? 'block' : 'none';
+  }
+  function backToMethods(){
+    document.getElementById('payMethods').style.display = 'flex';
+    document.getElementById('payInstructions').style.display = 'none';
+  }
+  function confirmPayment(){
+    document.getElementById('payInstructions').style.display = 'none';
+    document.getElementById('payConfirmed').style.display = 'block';
+  }
+
+  /* ---------- ACCESS CODES ---------- */
+  // Owner-issued codes. Hand one of these to a subscriber once you've confirmed
+  // their Vodafone Cash / InstaPay transfer. Each code works exactly once.
+  const validCodes = [
+    "SPLIT-11PWJ","SPLIT-16HZF","SPLIT-19LXH","SPLIT-27DRZ","SPLIT-39Y6S",
+    "SPLIT-3KD7N","SPLIT-475GK","SPLIT-50AQY","SPLIT-5J6AQ","SPLIT-5XFM3",
+    "SPLIT-76WSC","SPLIT-7NX0P","SPLIT-8S49L","SPLIT-9GW3Y","SPLIT-9OGF1",
+    "SPLIT-A9OOJ","SPLIT-BDSHW","SPLIT-BHYCK","SPLIT-BML92","SPLIT-BQ331",
+    "SPLIT-CL2T0","SPLIT-F1X6C","SPLIT-F2TEV","SPLIT-I4TK9","SPLIT-IHZVO",
+    "SPLIT-IIED0","SPLIT-IWPV1","SPLIT-K2F7B","SPLIT-M8NQK","SPLIT-MR7OQ",
+    "SPLIT-O05EZ","SPLIT-OGHJA","SPLIT-OLCCZ","SPLIT-Q4MQC","SPLIT-RWXHA",
+    "SPLIT-UBLUU","SPLIT-VRH8T","SPLIT-W2UI9","SPLIT-XTBF5","SPLIT-ZCSNY"
+  ];
+
+  function checkPremium(){
+    let unlocked = false;
+    try{ unlocked = !!localStorage.getItem('split-premium-code'); }catch(e){}
+    document.querySelectorAll('.mock-content').forEach(el => el.classList.toggle('blurred', !unlocked));
+    document.querySelectorAll('.lock-overlay').forEach(el => el.classList.toggle('show', !unlocked));
+    return unlocked;
+  }
+
+  function resetPremiumStatus(){
+    try{ localStorage.removeItem('split-premium-code'); }catch(e){}
+    checkPremium();
+    showToast('Premium reset — Train and Fuel are locked again on this device.');
+  }
+
+  function redeemCode(){
+    const input = document.getElementById('codeInput');
+    const msg = document.getElementById('codeMsg');
+    const code = input.value.trim().toUpperCase();
+
+    if(!code){ msg.style.color = 'var(--muted)'; msg.textContent = 'Enter a code first.'; return; }
+    if(!validCodes.includes(code)){
+      msg.style.color = '#D9584F'; msg.textContent = "That code isn't recognized.";
+      return;
+    }
+    try{ localStorage.setItem('split-premium-code', code); }catch(e){}
+    msg.style.color = 'var(--together)'; msg.textContent = 'Premium activated ✓ Unlocking your plan…';
+    checkPremium();
+    setTimeout(() => {
+      closePayment();
+      document.getElementById('train').scrollIntoView({behavior:'smooth'});
+    }, 1100);
+  }
+
+  checkPremium();
+  loadEdits();
+</script>
+
+</body>
+</html>
